@@ -35,18 +35,33 @@ extension EventTests.UserEventTests.SyncUpFormUserEventTests {
     // Expect duration state to change.
     @Test
     func durationSliderHoldThenMoveUpdatesDuration() async throws {
+        let sliderMinimumMinutes = 5.0
+        let sliderMaximumMinutes = 30.0
+        let initialMeetingDurationMinutes = 10.0
+        let sliderTrackMidpointY = 0.5
+        let dragDistancePoints: CGFloat = 50
+        let dragDurationSeconds = 0.2
+        let sliderUpdateSettleTime = Duration.seconds(0.5)
+
         // Set up store and event generator.
-        let store = makeStore(attendees: [Attendee(id: Attendee.ID(), name: "Blob")], title: "Engineering")
+        let store = makeStore(
+            attendees: [Attendee(id: Attendee.ID(), name: "Blob")],
+            title: "Engineering",
+            duration: .seconds(Int(initialMeetingDurationMinutes * 60))
+        )
         let eg = try await EventGenerator(view: store.contentView)
         let initialDuration = store.state.syncUp.duration
+        let initialMinutes = store.state.duration
 
-        // Hold slider thumb, then move slightly.
+        // Hold the current slider thumb position, then move slightly.
         let slider = try eg.viewWithIdentifier(Nsp.durationSlider)
         let finger: FingerIndex = .rightIndex
-        try eg.fingerDown(finger, at: RelativeLocation(location: slider, x: 0.1, y: 0.5))
-        try eg.fingerMove([finger], translationX: 50, y: 0, duration: 0.2)
+        let sliderRangeMinutes = sliderMaximumMinutes - sliderMinimumMinutes
+        let thumbX = (initialMinutes - sliderMinimumMinutes) / sliderRangeMinutes
+        try eg.fingerDown(finger, at: RelativeLocation(location: slider, x: thumbX, y: sliderTrackMidpointY))
+        try eg.fingerMove([finger], translationX: dragDistancePoints, y: 0, duration: dragDurationSeconds)
         try eg.fingerUp(finger)
-        try await Task.sleep(for: .seconds(0.5))
+        try await Task.sleep(for: sliderUpdateSettleTime)
 
         // Expect duration changed.
         #expect(store.state.syncUp.duration != initialDuration)

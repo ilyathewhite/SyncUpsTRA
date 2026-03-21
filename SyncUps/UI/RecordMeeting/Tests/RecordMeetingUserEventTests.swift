@@ -171,6 +171,8 @@ extension EventTests.UserEventTests.RecordMeetingUserEventTests {
                 continuation.finish()
             }
         },
+        canIncSecondsElapsed: @escaping () -> Bool = { true },
+        clock: any Clock<Duration> = ContinuousClock(),
         now: @escaping () -> Date = Date.init
     ) -> Nsp.Store {
         let store = Nsp.store(syncUp: syncUp)
@@ -180,18 +182,21 @@ extension EventTests.UserEventTests.RecordMeetingUserEventTests {
             prepareSoundPlayer: prepareSoundPlayer,
             playNextSpeakerSound: playNextSpeakerSound,
             startTranscriptRecording: startTranscriptRecording,
+            canIncSecondsElapsed: canIncSecondsElapsed,
+            clock: clock,
             now: now
         )
         return store
     }
 
     private func withAppEnvironment(
+        clock: any Clock<Duration> = AppEnvironment.clock,
         now: @escaping @Sendable () -> Date = Date.init,
         operation: @MainActor () async throws -> Void
     ) async throws {
         try await withTaskIsolatedEnv(
             AppEnvironment.self,
-            override: { @Sendable env in
+            override: { @MainActor env in
                 env.speechClient = .init(
                     authorizationStatus: { .denied },
                     requestAuthorization: { .denied },
@@ -205,6 +210,7 @@ extension EventTests.UserEventTests.RecordMeetingUserEventTests {
                     load: { _ in },
                     play: {}
                 )
+                env.clock = clock
                 env.now = now
             },
             operation: operation

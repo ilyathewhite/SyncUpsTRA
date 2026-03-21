@@ -12,7 +12,7 @@ import ReducerArchitecture
 struct SyncUpsApp: App {
     init() {
         _ = appEnv // reference appEnv to force initialization
-        // storeLifecycleLog.enabled = true
+        // LiveTraceConfig.shared.traceAllStores = true
     }
 
     var body: some Scene {

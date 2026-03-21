@@ -279,7 +279,7 @@ extension EventTests.UserEventTests.SyncUpDetailsUserEventTests {
     ) async throws {
         try await withTaskIsolatedEnv(
             AppEnvironment.self,
-            override: { @Sendable env in
+            override: { @MainActor env in
                 env.storageClient = makeSyncUpDetailsUserEventStorageClient(syncUp: syncUp)
             },
             operation: operation

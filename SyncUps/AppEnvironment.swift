@@ -12,12 +12,14 @@ struct AppEnvironment: TaskIsolatedEnvType {
     var speechClient: SpeechClient
     var soundEffectClient: SoundEffectClient
     var storageClient: StorageClient
+    var clock: any Clock<Duration>
     var now: @Sendable () -> Date
     var openSettings: @MainActor () -> Void
 
     static let speechClient = SpeechClient.liveValue
     static let soundEffectClient = SoundEffectClient.liveValue
     static let storageClient = StorageClient.liveValue
+    static let clock: any Clock<Duration> = ContinuousClock()
     static let now: @Sendable () -> Date = { Date.now }
 
     @MainActor
@@ -33,6 +35,7 @@ struct AppEnvironment: TaskIsolatedEnvType {
         speechClient: Self.speechClient,
         soundEffectClient: Self.soundEffectClient,
         storageClient: Self.storageClient,
+        clock: Self.clock,
         now: Self.now,
         openSettings: Self.openSettings
     )

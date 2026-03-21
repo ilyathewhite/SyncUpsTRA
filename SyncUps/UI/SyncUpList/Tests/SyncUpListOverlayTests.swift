@@ -102,7 +102,7 @@ extension EventTests.OverlayTests.SyncUpListOverlayTests {
     ) async throws {
         try await withTaskIsolatedEnv(
             AppEnvironment.self,
-            override: { @Sendable env in
+            override: { @MainActor env in
                 env.storageClient = makeSyncUpListStorageClient(spy: spy)
             },
             operation: operation

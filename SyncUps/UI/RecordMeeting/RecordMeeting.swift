@@ -33,6 +33,8 @@ enum RecordMeeting: StoreNamespace {
         let prepareSoundPlayer: () -> Void
         let playNextSpeakerSound: () -> Void
         let startTranscriptRecording: () async -> AsyncThrowingStream<SpeechRecognitionResult, Error>
+        let canIncSecondsElapsed: () -> Bool
+        let clock: any Clock<Duration>
         let now: () -> Date
     }
 
@@ -154,9 +156,14 @@ extension RecordMeeting {
             return .asyncActionSequence { send in
                 // ignore the timer while showing the alert
                 send(.mutating(.updateIgnoreTimer(true)))
-                defer { send(.mutating(.updateIgnoreTimer(false))) }
 
-                guard let alertResult = try? await env.showEndMeetingAlert(discardable) else { return }
+                let alertResult = try? await env.showEndMeetingAlert(discardable)
+                send(.mutating(.updateIgnoreTimer(false)))
+
+                guard let alertResult else {
+                    send(.effect(.startOneSecondTimer))
+                    return
+                }
                 switch alertResult {
                 case .saveAndEnd:
                     send(.effect(.publishMeeting(transcript: state.transcript)))
@@ -165,7 +172,7 @@ extension RecordMeeting {
                     send(.publish(.discard))
 
                 case .resume:
-                    break
+                    send(.effect(.startOneSecondTimer))
                 }
             }
 
@@ -173,14 +180,19 @@ extension RecordMeeting {
             return .asyncActionSequence { send in
                 // ignore the timer while showing the alert
                 send(.mutating(.updateIgnoreTimer(true)))
-                defer { send(.mutating(.updateIgnoreTimer(false))) }
 
-                guard let result = try? await env.showSpeechRecognizerFailureAlert() else { return }
+                let result = try? await env.showSpeechRecognizerFailureAlert()
+                send(.mutating(.updateIgnoreTimer(false)))
+
+                guard let result else {
+                    send(.effect(.startOneSecondTimer))
+                    return
+                }
                 switch result {
                 case .discard:
                     send(.publish(.discard))
                 case .continue:
-                    break
+                    send(.effect(.startOneSecondTimer))
                 }
             }
 
@@ -189,11 +201,15 @@ extension RecordMeeting {
             return .none
 
         case .startOneSecondTimer:
-            return .asyncActionSequence { send in
-                let clock = ContinuousClock()
+            return .asyncActionSequenceLatest(key: "oneSecondtimer") { send in
                 while !Task.isCancelled {
-                    try? await clock.sleep(for: .seconds(1))
-                    send(.mutating(.incSecondsElapsed))
+                    try? await env.clock.sleep(for: .seconds(1))
+                    if env.canIncSecondsElapsed(), !Task.isCancelled {
+                        send(.mutating(.incSecondsElapsed))
+                    }
+                    else {
+                        return
+                    }
                 }
             }
 

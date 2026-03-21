@@ -32,6 +32,15 @@ extension RecordMeeting {
         return await appEnv.speechClient.startTask(SFSpeechAudioBufferRecognitionRequest())
     }
 
+    @MainActor
+    static func canIncSecondsElapsed(_ store: Store) -> Bool {
+        !store.state.ignoreTimeUpdates
+    }
+
+    static func clock() -> any Clock<Duration> {
+        appEnv.clock
+    }
+
     static func now() -> Date {
         appEnv.now()
     }

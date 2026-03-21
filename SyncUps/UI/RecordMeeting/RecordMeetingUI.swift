@@ -259,6 +259,11 @@ extension RecordMeeting: StoreUINamespace {
                     prepareSoundPlayer: Nsp.prepareSoundPlayer,
                     playNextSpeakerSound: Nsp.playNextSpeakerSound,
                     startTranscriptRecording: Nsp.startTranscriptRecording,
+                    canIncSecondsElapsed: { [weak store] in
+                        guard let store else { return false }
+                        return Nsp.canIncSecondsElapsed(store)
+                    },
+                    clock: Nsp.clock(),
                     now: Nsp.now
                 )
 

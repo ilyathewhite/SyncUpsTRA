@@ -176,16 +176,22 @@ extension ModelTests.RecordMeetingModelTests {
     }
 
     // Show end-meeting alert and choose resume.
-    // Expect no published value.
+    // Expect no published value and timer restart.
     @Test
     func showEndMeetingAlertEffectResumeDoesNotPublish() async throws {
         // Set up end-meeting alert to resume.
         var endMeetingAlertCallCount = 0
+        var canIncSecondsElapsed = true
+        let clock = ManualClock()
         let store = RecordMeeting.store(syncUp: makeSyncUp(attendeeCount: 2, durationSeconds: 60))
-        store.environment = makeEnvironment(showEndMeetingAlert: { _ in
-            endMeetingAlertCallCount += 1
-            return .resume
-        })
+        store.environment = makeEnvironment(
+            showEndMeetingAlert: { _ in
+                endMeetingAlertCallCount += 1
+                return .resume
+            },
+            canIncSecondsElapsed: { canIncSecondsElapsed },
+            clock: clock
+        )
 
         var didPublish = false
         let cancellable = store.value.sink(
@@ -195,12 +201,24 @@ extension ModelTests.RecordMeetingModelTests {
             }
         )
 
-        // Show end-meeting alert.
-        await store.send(.effect(.showEndMeetingAlert(discardable: true)))?.value
+        // Show end-meeting alert and wait for the restarted timer to sleep.
+        let endMeetingAlertTask = store.send(.effect(.showEndMeetingAlert(discardable: true)))
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Drive one timer tick through the resumed timer.
+        clock.advance(by: .seconds(1))
+        #expect(await yieldUntil { store.state.secondsElapsed == 1 })
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Stop the restarted timer and wait for the effect to finish cleanly.
+        canIncSecondsElapsed = false
+        clock.advance(by: .seconds(1))
+        await endMeetingAlertTask?.value
 
         // Expect no publish and timer resumed.
         #expect(!didPublish)
         #expect(endMeetingAlertCallCount == 1)
+        #expect(store.state.secondsElapsed == 1)
         #expect(!store.state.ignoreTimeUpdates)
         _ = cancellable
     }
@@ -273,11 +291,13 @@ extension ModelTests.RecordMeetingModelTests {
     }
 
     // Start transcript recording, then fail and choose continue.
-    // Expect no published value.
+    // Expect no published value and timer restart.
     @Test
     func transcriptRecordingFailureEffectCanContinueWithoutPublish() async throws {
         // Set up transcript stream failure and continue response.
         var failureAlertCallCount = 0
+        var canIncSecondsElapsed = true
+        let clock = ManualClock()
         let store = RecordMeeting.store(syncUp: makeSyncUp(attendeeCount: 2, durationSeconds: 60))
         store.environment = makeEnvironment(
             showSpeechRecognizerFailureAlert: {
@@ -295,7 +315,9 @@ extension ModelTests.RecordMeetingModelTests {
                     struct TranscriptionFailed: Error {}
                     continuation.finish(throwing: TranscriptionFailed())
                 }
-            }
+            },
+            canIncSecondsElapsed: { canIncSecondsElapsed },
+            clock: clock
         )
 
         var didPublish = false
@@ -306,18 +328,112 @@ extension ModelTests.RecordMeetingModelTests {
             }
         )
 
-        // Start transcript recording.
-        await store.send(.effect(.startTranscriptRecording))?.value
+        // Start transcript recording and wait for the restarted timer to sleep.
+        let startTranscriptRecordingTask = store.send(.effect(.startTranscriptRecording))
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Drive one timer tick through the resumed timer.
+        clock.advance(by: .seconds(1))
+        #expect(await yieldUntil { store.state.secondsElapsed == 1 })
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Stop the restarted timer and wait for the effect chain to finish cleanly.
+        canIncSecondsElapsed = false
+        clock.advance(by: .seconds(1))
+        await startTranscriptRecordingTask?.value
 
         // Expect no publish and timer resumed.
         #expect(!didPublish)
         #expect(failureAlertCallCount == 1)
         #expect(store.state.transcript == "Hello world")
+        #expect(store.state.secondsElapsed == 1)
         #expect(!store.state.ignoreTimeUpdates)
         _ = cancellable
     }
 
     // MARK: - Direct Effects
+
+    // Start the one-second timer, then disallow increments.
+    // Expect timer effect to finish and stop changing elapsed time.
+    @Test
+    func startOneSecondTimerEffectStopsWhenIncrementsBecomeDisallowed() async throws {
+        // Set up store with a controllable timer gate.
+        var canIncSecondsElapsed = true
+        let clock = ManualClock()
+        let store = RecordMeeting.store(syncUp: makeSyncUp(attendeeCount: 2, durationSeconds: 600))
+        store.environment = makeEnvironment(
+            canIncSecondsElapsed: { canIncSecondsElapsed },
+            clock: clock
+        )
+
+        // Start timer and wait for it to sleep.
+        let timerTask = store.send(.effect(.startOneSecondTimer))
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Drive the first tick.
+        clock.advance(by: .seconds(1))
+        #expect(await yieldUntil { store.state.secondsElapsed == 1 })
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Disallow new timer increments and wait for effect to exit.
+        canIncSecondsElapsed = false
+        clock.advance(by: .seconds(1))
+        await timerTask?.value
+
+        // Expect elapsed time frozen after timer stops.
+        let secondsAfterStop = store.state.secondsElapsed
+        clock.advance(by: .seconds(1))
+        #expect(store.state.secondsElapsed == secondsAfterStop)
+    }
+
+    // Pause timer updates, then start the timer through the store effect.
+    // Expect resumed state to start a fresh one-second timer.
+    @Test
+    func startOneSecondTimerEffectRestartsTimerAfterPause() async throws {
+        // Set up store with a controllable timer gate.
+        var canIncSecondsElapsed = true
+        let clock = ManualClock()
+        let store = RecordMeeting.store(syncUp: makeSyncUp(attendeeCount: 2, durationSeconds: 600))
+        store.environment = makeEnvironment(
+            canIncSecondsElapsed: { canIncSecondsElapsed },
+            clock: clock
+        )
+
+        // Start timer and wait for it to sleep.
+        let timerTask = store.send(.effect(.startOneSecondTimer))
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Drive the first tick.
+        clock.advance(by: .seconds(1))
+        #expect(await yieldUntil { store.state.secondsElapsed == 1 })
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Pause timer updates and wait for the active timer task to finish.
+        store.send(.mutating(.updateIgnoreTimer(true)))
+        canIncSecondsElapsed = false
+        clock.advance(by: .seconds(1))
+        await timerTask?.value
+
+        // Expect paused timer to stay frozen.
+        let pausedSeconds = store.state.secondsElapsed
+        clock.advance(by: .seconds(1))
+        #expect(store.state.secondsElapsed == pausedSeconds)
+
+        // Resume timer updates and expect elapsed time to continue.
+        canIncSecondsElapsed = true
+        store.send(.mutating(.updateIgnoreTimer(false)))
+        let restartedTimerTask = store.send(.effect(.startOneSecondTimer))
+        #expect(!store.state.ignoreTimeUpdates)
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+        clock.advance(by: .seconds(1))
+        #expect(await yieldUntil { store.state.secondsElapsed == pausedSeconds + 1 })
+        #expect(await yieldUntil { clock.sleeperCount == 1 })
+
+        // Stop the restarted timer and wait for it to finish before the test exits.
+        canIncSecondsElapsed = false
+        clock.advance(by: .seconds(1))
+        await restartedTimerTask?.value
+    }
 
     // Start record-meeting startup effects.
     // Expect one-shot startup work finishes while timer loop keeps running.
@@ -325,6 +441,7 @@ extension ModelTests.RecordMeetingModelTests {
     func startRunsStartupEffectsWithoutWaitingForTimerLoop() async throws {
         // Set up startup environment.
         var prepareCallCount = 0
+        let clock = ManualClock()
         let store = RecordMeeting.store(syncUp: makeSyncUp(attendeeCount: 2, durationSeconds: 60))
         store.environment = makeEnvironment(
             prepareSoundPlayer: {
@@ -340,7 +457,8 @@ extension ModelTests.RecordMeetingModelTests {
                     )
                     continuation.finish()
                 }
-            }
+            },
+            clock: clock
         )
 
         // Start startup effects.
@@ -353,12 +471,9 @@ extension ModelTests.RecordMeetingModelTests {
 
         // Expect timer loop still running after startup task completes.
         let secondsAfterStart = store.state.secondsElapsed
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(5))
-        while clock.now < deadline, store.state.secondsElapsed == secondsAfterStart {
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        #expect(store.state.secondsElapsed > secondsAfterStart)
+        #expect(clock.sleeperCount == 1)
+        clock.advance(by: .seconds(1))
+        #expect(await yieldUntil { store.state.secondsElapsed == secondsAfterStart + 1 })
         store.cancel()
     }
 
@@ -428,6 +543,8 @@ extension ModelTests.RecordMeetingModelTests {
                 continuation.finish()
             }
         },
+        canIncSecondsElapsed: @escaping () -> Bool = { true },
+        clock: any Clock<Duration> = ContinuousClock(),
         now: @escaping () -> Date = Date.init
     ) -> RecordMeeting.StoreEnvironment {
         .init(
@@ -436,6 +553,8 @@ extension ModelTests.RecordMeetingModelTests {
             prepareSoundPlayer: prepareSoundPlayer,
             playNextSpeakerSound: playNextSpeakerSound,
             startTranscriptRecording: startTranscriptRecording,
+            canIncSecondsElapsed: canIncSecondsElapsed,
+            clock: clock,
             now: now
         )
     }
@@ -445,5 +564,91 @@ extension ModelTests.RecordMeetingModelTests {
             return true
         }
         return false
+    }
+
+    private func yieldUntil(
+        maxAttempts: Int = 100,
+        _ condition: () -> Bool
+    ) async -> Bool {
+        for _ in 0..<maxAttempts {
+            if condition() {
+                return true
+            }
+            await Task.yield()
+        }
+        return condition()
+    }
+
+    private final class ManualClock: Clock, @unchecked Sendable {
+        typealias Duration = Swift.Duration
+        typealias Instant = ContinuousClock.Instant
+
+        private struct Sleeper {
+            let deadline: Instant
+            let continuation: CheckedContinuation<Void, any Error>
+        }
+
+        private let lock = NSLock()
+        private var current: Instant = ContinuousClock().now
+        private var sleepers: [UUID: Sleeper] = [:]
+
+        var now: Instant {
+            lock.lock()
+            defer { lock.unlock() }
+            return current
+        }
+
+        var minimumResolution: Duration { .zero }
+
+        var sleeperCount: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return sleepers.count
+        }
+
+        func sleep(until deadline: Instant, tolerance: Duration? = nil) async throws {
+            if now >= deadline {
+                return
+            }
+
+            let id = UUID()
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                    lock.lock()
+                    if current >= deadline {
+                        lock.unlock()
+                        continuation.resume()
+                        return
+                    }
+                    sleepers[id] = .init(deadline: deadline, continuation: continuation)
+                    lock.unlock()
+                }
+            } onCancel: {
+                self.resumeSleeper(id: id, throwing: CancellationError())
+            }
+        }
+
+        func advance(by duration: Duration = .seconds(1)) {
+            var continuations: [CheckedContinuation<Void, any Error>] = []
+
+            lock.lock()
+            current = current.advanced(by: duration)
+            for (id, sleeper) in sleepers where sleeper.deadline <= current {
+                continuations.append(sleeper.continuation)
+                sleepers.removeValue(forKey: id)
+            }
+            lock.unlock()
+
+            for continuation in continuations {
+                continuation.resume()
+            }
+        }
+
+        private func resumeSleeper(id: UUID, throwing error: any Error) {
+            lock.lock()
+            let sleeper = sleepers.removeValue(forKey: id)
+            lock.unlock()
+            sleeper?.continuation.resume(throwing: error)
+        }
     }
 }
