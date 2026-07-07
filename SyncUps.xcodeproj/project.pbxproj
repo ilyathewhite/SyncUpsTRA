@@ -35,7 +35,6 @@
 		A1F000042FD2000000A1B2C3 /* SyncUpListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000142FD2000000A1B2C3 /* SyncUpListModelTests.swift */; };
 		A1F020012FD4000000A1B2C3 /* StorageClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F020112FD4000000A1B2C3 /* StorageClientTests.swift */; };
 		A1F002012FD2100000A1B2C3 /* SyncUpFormUserEventTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F002112FD2100000A1B2C3 /* SyncUpFormUserEventTests.swift */; };
-		A1F002022FD2100000A1B2C3 /* Hammer in Frameworks */ = {isa = PBXBuildFile; productRef = A1F002132FD2100000A1B2C3 /* Hammer */; };
 		A1F003012FD2200000A1B2C3 /* SwiftUIExTesting in Frameworks */ = {isa = PBXBuildFile; productRef = A1F003022FD2200000A1B2C3 /* SwiftUIExTesting */; };
 		A1F004012FD2300000A1B2C3 /* SyncUpListUserEventTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F004112FD2300000A1B2C3 /* SyncUpListUserEventTests.swift */; };
 		A1F005012FD2400000A1B2C3 /* SyncUpDetailsUserEventTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F005112FD2400000A1B2C3 /* SyncUpDetailsUserEventTests.swift */; };
@@ -123,7 +122,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1F003012FD2200000A1B2C3 /* SwiftUIExTesting in Frameworks */,
-				A1F002022FD2100000A1B2C3 /* Hammer in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -361,7 +359,6 @@
 			);
 			name = SyncUpsTests;
 			packageProductDependencies = (
-				A1F002132FD2100000A1B2C3 /* Hammer */,
 				A1F003022FD2200000A1B2C3 /* SwiftUIExTesting */,
 			);
 			productName = SyncUpsTests;
@@ -402,7 +399,6 @@
 				0923E9A22E6CD070007BBBC9 /* XCRemoteSwiftPackageReference "ReducerArchitecture" */,
 				0923E9C02E6DBC21007BBBC9 /* XCRemoteSwiftPackageReference "SwiftUIEx" */,
 				09F4CC042FD071E200A1B2C3 /* XCRemoteSwiftPackageReference "TaskIsolatedEnv" */,
-				A1F002122FD2100000A1B2C3 /* XCRemoteSwiftPackageReference "Hammer" */,
 			);
 			productRefGroup = CA350C722984506E00434F8A /* Products */;
 			projectDirPath = "";
@@ -760,7 +756,7 @@
 			repositoryURL = "https://github.com/ilyathewhite/SwiftUIEx.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.7;
+				minimumVersion = 1.0.10;
 			};
 		};
 		09F4CC042FD071E200A1B2C3 /* XCRemoteSwiftPackageReference "TaskIsolatedEnv" */ = {
@@ -769,14 +765,6 @@
 			requirement = {
 				branch = main;
 				kind = branch;
-			};
-		};
-		A1F002122FD2100000A1B2C3 /* XCRemoteSwiftPackageReference "Hammer" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/lyft/Hammer.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.18.0;
 			};
 		};
 		CAAF4DCD2C3586E200774888 /* XCRemoteSwiftPackageReference "swift-tagged" */ = {
@@ -804,11 +792,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 09F4CC042FD071E200A1B2C3 /* XCRemoteSwiftPackageReference "TaskIsolatedEnv" */;
 			productName = TaskIsolatedEnv;
-		};
-		A1F002132FD2100000A1B2C3 /* Hammer */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A1F002122FD2100000A1B2C3 /* XCRemoteSwiftPackageReference "Hammer" */;
-			productName = Hammer;
 		};
 		A1F003022FD2200000A1B2C3 /* SwiftUIExTesting */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -1,5 +1,4 @@
 import Foundation
-import Hammer
 import SwiftUIExTesting
 import Testing
 
