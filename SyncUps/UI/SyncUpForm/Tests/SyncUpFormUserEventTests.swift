@@ -163,15 +163,10 @@ extension EventTests.UserEventTests.SyncUpFormUserEventTests {
         // Expect initially invalid.
         #expect(!store.state.canSave)
 
-        // Attempt save while invalid.
-        do {
-            try eg.fingerTap(at: Nsp.saveButton)
-        } catch {
-            // Disabled toolbar item may not be tappable.
-        }
-        // Expect still no publish path.
+        // A tap on the disabled button must leave the original request pending.
+        try eg.tapToolbarButton(Nsp.saveButton)
         #expect(!store.state.canSave)
-        #expect(!store.isCancelled)
+        #expect(store.hasRequest)
 
         // Complete required fields.
         try eg.fingerTap(at: Nsp.titleField)
@@ -183,7 +178,7 @@ extension EventTests.UserEventTests.SyncUpFormUserEventTests {
         #expect(store.state.canSave)
 
         // Save valid form.
-        try eg.fingerTap(at: Nsp.saveButton)
+        try eg.tapToolbarButton(Nsp.saveButton)
         let value = try await valueTask.value
 
         // Expect published sync-up values.
@@ -210,7 +205,7 @@ extension EventTests.UserEventTests.SyncUpFormUserEventTests {
         await store.getRequest()
 
         // Tap cancel.
-        try eg.fingerTap(at: Nsp.cancelButton)
+        try eg.tapToolbarButton(Nsp.cancelButton)
         let result = await resultTask.value
 
         // Expect store cancelled and stream ended with error.

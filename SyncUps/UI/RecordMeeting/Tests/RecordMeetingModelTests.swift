@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import SwiftUIExTesting
 import Testing
@@ -193,13 +192,9 @@ extension ModelTests.RecordMeetingModelTests {
             clock: clock
         )
 
-        var didPublish = false
-        let cancellable = store.value.sink(
-            receiveCompletion: { _ in },
-            receiveValue: { _ in
-                didPublish = true
-            }
-        )
+        let valueTask = Task { try await store.firstValue() }
+        defer { valueTask.cancel() }
+        await store.getRequest()
 
         // Show end-meeting alert and wait for the restarted timer to sleep.
         let endMeetingAlertTask = store.send(.effect(.showEndMeetingAlert(discardable: true)))
@@ -216,11 +211,10 @@ extension ModelTests.RecordMeetingModelTests {
         await endMeetingAlertTask?.value
 
         // Expect no publish and timer resumed.
-        #expect(!didPublish)
+        #expect(store.hasRequest)
         #expect(endMeetingAlertCallCount == 1)
         #expect(store.state.secondsElapsed == 1)
         #expect(!store.state.ignoreTimeUpdates)
-        _ = cancellable
     }
 
     // MARK: - Transcript Effects
@@ -320,13 +314,9 @@ extension ModelTests.RecordMeetingModelTests {
             clock: clock
         )
 
-        var didPublish = false
-        let cancellable = store.value.sink(
-            receiveCompletion: { _ in },
-            receiveValue: { _ in
-                didPublish = true
-            }
-        )
+        let valueTask = Task { try await store.firstValue() }
+        defer { valueTask.cancel() }
+        await store.getRequest()
 
         // Start transcript recording and wait for the restarted timer to sleep.
         let startTranscriptRecordingTask = store.send(.effect(.startTranscriptRecording))
@@ -343,12 +333,11 @@ extension ModelTests.RecordMeetingModelTests {
         await startTranscriptRecordingTask?.value
 
         // Expect no publish and timer resumed.
-        #expect(!didPublish)
+        #expect(store.hasRequest)
         #expect(failureAlertCallCount == 1)
         #expect(store.state.transcript == "Hello world")
         #expect(store.state.secondsElapsed == 1)
         #expect(!store.state.ignoreTimeUpdates)
-        _ = cancellable
     }
 
     // MARK: - Direct Effects

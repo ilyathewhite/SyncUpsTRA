@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import Speech
 import SwiftUI
@@ -71,7 +70,7 @@ extension EventTests.UserEventTests.RecordMeetingUserEventTests {
             await store.getRequest()
 
             // Tap end meeting.
-            try eg.fingerTap(at: Nsp.endMeetingButton)
+            try eg.tapToolbarButton(Nsp.endMeetingButton)
             await finishAnimation(.present, "end-meeting alert")
             #expect(store.state.ignoreTimeUpdates)
             try eg.fingerTap(at: try viewWithAccessibilityLabel(Nsp.endMeetingSaveTitle))
@@ -109,7 +108,7 @@ extension EventTests.UserEventTests.RecordMeetingUserEventTests {
             await store.getRequest()
 
             // Tap end meeting.
-            try eg.fingerTap(at: Nsp.endMeetingButton)
+            try eg.tapToolbarButton(Nsp.endMeetingButton)
             await finishAnimation(.present, "end-meeting alert")
             #expect(store.state.ignoreTimeUpdates)
             try eg.fingerTap(at: try viewWithAccessibilityLabel(Nsp.endMeetingDiscardTitle))
@@ -135,16 +134,12 @@ extension EventTests.UserEventTests.RecordMeetingUserEventTests {
             await Task.yield()
             #expect(store.environment != nil)
 
-            var didPublish = false
-            let cancellable = store.value.sink(
-                receiveCompletion: { _ in },
-                receiveValue: { _ in
-                    didPublish = true
-                }
-            )
+            let valueTask = Task { try await store.firstValue() }
+            defer { valueTask.cancel() }
+            await store.getRequest()
 
             // Tap end meeting.
-            try eg.fingerTap(at: Nsp.endMeetingButton)
+            try eg.tapToolbarButton(Nsp.endMeetingButton)
             await finishAnimation(.present, "end-meeting alert")
             #expect(store.state.ignoreTimeUpdates)
             try eg.fingerTap(at: try viewWithAccessibilityLabel(Nsp.endMeetingResumeTitle))
@@ -152,8 +147,7 @@ extension EventTests.UserEventTests.RecordMeetingUserEventTests {
             // Expect no publish and timer resumed.
             await finishAnimation(.dismiss, "end-meeting alert")
             #expect(!store.state.ignoreTimeUpdates)
-            #expect(!didPublish)
-            _ = cancellable
+            #expect(store.hasRequest)
         }
     }
 

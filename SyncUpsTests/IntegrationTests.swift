@@ -18,11 +18,9 @@ extension EventTests.IntegrationTests {
         try await withAppEnvironment(syncUps: []) { storage in
             // Set up event generator from real app flow.
             let eg = try await EventGenerator(view: AppFlowContainer())
-            // Ensure root list is ready.
-            _ = try eg.viewWithIdentifier(SyncUpList.addButton)
 
             // Open add form.
-            try eg.fingerTap(at: SyncUpList.addButton)
+            try eg.tapToolbarButton(SyncUpList.addButton)
             await finishAnimation(.present, "sync-up form presentation")
 
             // Fill required fields.
@@ -32,7 +30,7 @@ extension EventTests.IntegrationTests {
             try eg.keyType("Blob")
 
             // Save sync-up.
-            try eg.fingerTap(at: SyncUpForm.saveButton)
+            try eg.tapToolbarButton(SyncUpForm.saveButton)
             await finishAnimation(.dismiss, "sync-up form dismissal")
 
             // Expect sync-up persisted and visible on list.
@@ -64,13 +62,13 @@ extension EventTests.IntegrationTests {
             await finishAnimation(.push, "sync-up details presentation")
 
             // Open edit form.
-            try eg.fingerTap(at: SyncUpDetails.editButton)
+            try eg.tapToolbarButton(SyncUpDetails.editButton)
             await finishAnimation(.present, "edit sync-up form presentation")
 
             // Update and save.
             try eg.fingerTap(at: SyncUpForm.titleField)
             try eg.keyType(" & Product")
-            try eg.fingerTap(at: SyncUpForm.saveButton)
+            try eg.tapToolbarButton(SyncUpForm.saveButton)
             await finishAnimation(.dismiss, "edit sync-up form dismissal")
 
             // Return to list.
@@ -141,7 +139,7 @@ extension EventTests.IntegrationTests {
             await finishAnimation(.push, "record meeting presentation")
 
             // End meeting and save.
-            try eg.fingerTap(at: RecordMeeting.endMeetingButton)
+            try eg.tapToolbarButton(RecordMeeting.endMeetingButton)
             await finishAnimation(.present, "end-meeting alert presentation")
             try eg.fingerTap(at: try viewWithAccessibilityLabel(RecordMeeting.endMeetingSaveTitle))
             await finishAnimation(.dismiss, "end-meeting alert dismissal")
@@ -193,7 +191,7 @@ extension EventTests.IntegrationTests {
             await finishAnimation(.push, "record meeting presentation")
 
             // End meeting and discard.
-            try eg.fingerTap(at: RecordMeeting.endMeetingButton)
+            try eg.tapToolbarButton(RecordMeeting.endMeetingButton)
             await finishAnimation(.present, "end-meeting alert presentation")
             try eg.fingerTap(at: try viewWithAccessibilityLabel(RecordMeeting.endMeetingDiscardTitle))
             await finishAnimation(.dismiss, "end-meeting alert dismissal")
@@ -234,11 +232,8 @@ extension EventTests.IntegrationTests {
             await finishAnimation(.dismiss, "speech denied alert dismissal")
             await finishAnimation(.push, "record meeting presentation")
 
-            // Expect record meeting shown.
-            _ = try eg.viewWithIdentifier(RecordMeeting.endMeetingButton)
-
             // End flow by discarding.
-            try eg.fingerTap(at: RecordMeeting.endMeetingButton)
+            try eg.tapToolbarButton(RecordMeeting.endMeetingButton)
             await finishAnimation(.present, "end-meeting alert presentation")
             try eg.fingerTap(at: try viewWithAccessibilityLabel(RecordMeeting.endMeetingDiscardTitle))
             await finishAnimation(.dismiss, "end-meeting alert dismissal")

@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import Speech
 import SwiftUI
@@ -76,13 +75,9 @@ extension EventTests.OverlayTests.RecordMeetingOverlayTests {
             #expect(store.environment != nil)
 
             // Observe publishes to assert no value is emitted.
-            var didPublish = false
-            let cancellable = store.value.sink(
-                receiveCompletion: { _ in },
-                receiveValue: { _ in
-                    didPublish = true
-                }
-            )
+            let valueTask = Task { try await store.firstValue() }
+            defer { valueTask.cancel() }
+            await store.getRequest()
             #expect(await yieldUntil { clock.sleeperCount == 1 })
 
             // Show alert and wait for pause.
@@ -102,8 +97,7 @@ extension EventTests.OverlayTests.RecordMeetingOverlayTests {
             #expect(await yieldUntil { clock.sleeperCount == 1 })
             clock.advance(by: .seconds(1))
             #expect(await yieldUntil { store.state.secondsElapsed > pausedSeconds })
-            #expect(!didPublish)
-            _ = cancellable
+            #expect(store.hasRequest)
         }
     }
 
@@ -160,13 +154,9 @@ extension EventTests.OverlayTests.RecordMeetingOverlayTests {
             #expect(store.environment != nil)
 
             // Observe publishes to assert no value is emitted.
-            var didPublish = false
-            let cancellable = store.value.sink(
-                receiveCompletion: { _ in },
-                receiveValue: { _ in
-                    didPublish = true
-                }
-            )
+            let valueTask = Task { try await store.firstValue() }
+            defer { valueTask.cancel() }
+            await store.getRequest()
             #expect(await yieldUntil { clock.sleeperCount == 1 })
 
             // Show alert and wait for pause.
@@ -186,8 +176,7 @@ extension EventTests.OverlayTests.RecordMeetingOverlayTests {
             #expect(await yieldUntil { clock.sleeperCount == 1 })
             clock.advance(by: .seconds(1))
             #expect(await yieldUntil { store.state.secondsElapsed > pausedSeconds })
-            #expect(!didPublish)
-            _ = cancellable
+            #expect(store.hasRequest)
         }
     }
 

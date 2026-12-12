@@ -171,7 +171,7 @@ extension EventTests.UserEventTests.SyncUpDetailsUserEventTests {
         )
 
         // Tap edit button.
-        try eg.fingerTap(at: Nsp.editButton)
+        try eg.tapToolbarButton(Nsp.editButton)
         _ = await saveIterator.next()
 
         // Expect edit input, state update, and save.

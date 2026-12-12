@@ -83,7 +83,7 @@ extension EventTests.UserEventTests.SyncUpListUserEventTests {
         )
 
         // Tap add button.
-        try eg.fingerTap(at: Nsp.addButton)
+        try eg.tapToolbarButton(Nsp.addButton)
         _ = await reloadIterator.next()
 
         // Expect list reloaded with created sync-up.
