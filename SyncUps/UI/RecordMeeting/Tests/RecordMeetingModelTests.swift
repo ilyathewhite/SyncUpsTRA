@@ -424,10 +424,8 @@ extension ModelTests.RecordMeetingModelTests {
         await restartedTimerTask?.value
     }
 
-    // Start record-meeting startup effects.
-    // Expect one-shot startup work finishes while timer loop keeps running.
     @Test
-    func startRunsStartupEffectsWithoutWaitingForTimerLoop() async throws {
+    func startupRunsRecordingAndTimerUntilStoreCancellation() async throws {
         // Set up startup environment.
         var prepareCallCount = 0
         let clock = ManualClock()
@@ -450,37 +448,18 @@ extension ModelTests.RecordMeetingModelTests {
             clock: clock
         )
 
-        // Start startup effects.
-        let startTask = RecordMeeting.start(store)
-        await startTask.value
-
-        // Expect one-shot startup work completed.
+        let startup = store.send(.effect(.start))
         #expect(prepareCallCount == 1)
-        #expect(store.state.transcript == "Hello world")
-
-        // Expect timer loop still running after startup task completes.
-        let secondsAfterStart = store.state.secondsElapsed
-        #expect(clock.sleeperCount == 1)
-        clock.advance(by: .seconds(1))
-        #expect(await yieldUntil { store.state.secondsElapsed == secondsAfterStart + 1 })
+        #expect(await yieldUntil { store.state.transcript == "Hello world" && clock.sleeperCount == 1 })
+        clock.advance(by: .milliseconds(999))
+        #expect(store.state.secondsElapsed == 0)
+        clock.advance(by: .milliseconds(1))
+        #expect(await yieldUntil { store.state.secondsElapsed == 1 && clock.sleeperCount == 1 })
         store.cancel()
-    }
-
-    // Trigger prepare-sound effect.
-    // Expect prepare callback call.
-    @Test
-    func prepareSoundPlayerEffectInvokesEnvironmentCallback() async throws {
-        // Set up prepare callback spy.
-        var prepareCallCount = 0
-        let store = RecordMeeting.store(syncUp: makeSyncUp(attendeeCount: 2, durationSeconds: 60))
-        store.environment = makeEnvironment(prepareSoundPlayer: {
-            prepareCallCount += 1
-        })
-
-        // Trigger prepare-sound effect.
-        await store.send(.effect(.prepareSoundPlayer))?.value
-        // Expect callback invoked.
-        #expect(prepareCallCount == 1)
+        await startup?.value
+        #expect(clock.sleeperCount == 0)
+        clock.advance(by: .seconds(1))
+        #expect(store.state.secondsElapsed == 1)
     }
 
     // Trigger publish-meeting effect.

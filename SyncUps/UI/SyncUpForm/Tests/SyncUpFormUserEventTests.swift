@@ -14,16 +14,12 @@ extension EventTests.UserEventTests.SyncUpFormUserEventTests {
 
     // MARK: - Form Fields
 
-    // Type in title field.
-    // Expect title state to update.
     @Test
-    func titleFieldTypingUpdatesTitle() async throws {
+    func titleFieldAcceptsTypingWithoutATapOnPresentation() async throws {
         // Set up store and event generator.
         let store = makeStore(attendees: [Attendee(id: Attendee.ID(), name: "Blob")], title: "")
         let eg = try await EventGenerator(view: store.contentView)
 
-        // Focus and type title.
-        try eg.fingerTap(at: Nsp.titleField)
         try eg.keyType("Engineering")
 
         // Expect title updated.

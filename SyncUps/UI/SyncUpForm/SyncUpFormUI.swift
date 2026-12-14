@@ -76,6 +76,9 @@ extension SyncUpForm: StoreUINamespace {
                             )
                             .testIdentifier(Nsp.titleField)
                             .focused($focus, equals: .title)
+                            .connectOnAppear {
+                                if focus == nil { focus = .title }
+                            }
 
                             // Duration
                             HStack {
@@ -149,12 +152,6 @@ extension SyncUpForm: StoreUINamespace {
                         .testIdentifier(Nsp.saveButton)
                         .disabled(!store.state.canSave)
                     }
-                }
-            }
-            .task {
-                if focus == nil {
-                    await Task.yield()
-                    focus = .title
                 }
             }
             .connectOnAppear {

@@ -48,7 +48,7 @@ enum RecordMeeting: StoreNamespace {
     enum EffectAction {
         case showEndMeetingAlert(discardable: Bool)
         case showSpeechRecognizerFailureAlert
-        case prepareSoundPlayer
+        case start
         case playNextSpeakerSound
         case startOneSecondTimer
         case startTranscriptRecording
@@ -98,19 +98,6 @@ extension RecordMeeting {
     @MainActor
     static func store(syncUp: SyncUp) -> Store {
         Store(.init(syncUp: syncUp), env: nil)
-    }
-
-    // This is not a chain of effects to avoid returning a task
-    // that would run forever due to an endless effect.
-    @MainActor
-    @discardableResult
-    static func start(_ store: Store) -> Task<Void, Never> {
-        Task {
-            await store.send(.effect(.prepareSoundPlayer))?.value
-            // endless effect, don't wait for it
-            store.send(.effect(.startOneSecondTimer))
-            await store.send(.effect(.startTranscriptRecording))?.value
-        }
     }
 
     @MainActor
@@ -227,9 +214,9 @@ extension RecordMeeting {
                 }
             }
 
-        case .prepareSoundPlayer:
+        case .start:
             env.prepareSoundPlayer()
-            return .none
+            return .actions([.effect(.startOneSecondTimer), .effect(.startTranscriptRecording)])
 
         case .publishMeeting(let transcript):
             let meeting = Meeting(

@@ -267,7 +267,7 @@ extension RecordMeeting: StoreUINamespace {
                     now: Nsp.now
                 )
 
-                Nsp.start(store)
+                store.send(.effect(.start))
             }
         }
     }
